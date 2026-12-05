@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GAM Global | Family Safety Check-in</title>
+  <meta name="description" content="A simple way to let your family know you're safe by voluntarily sharing your location.">
+  <style>
+    :root { --green:#126b45; --deep:#08452f; --gold:#f2c45c; --ink:#17251f; --muted:#63736b; --paper:#f4f8f5; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Arial,Helvetica,sans-serif; color:var(--ink); background:linear-gradient(145deg,#eaf5ee,#fff8e7); min-height:100vh; }
+    .wrap { width:min(680px, calc(100% - 28px)); margin:32px auto; }
+    .brand { text-align:center; color:var(--deep); font-weight:800; letter-spacing:.08em; font-size:13px; }
+    .card { margin-top:18px; background:#fff; border-radius:24px; overflow:hidden; box-shadow:0 18px 55px #173c2920; }
+    .hero { padding:34px 25px 28px; text-align:center; color:white; background:radial-gradient(circle at 85% 15%,#e5bd56 0 5%,transparent 5.5%), linear-gradient(135deg,var(--deep),#168253); }
+    .pill { display:inline-block; border:1px solid #ffffff70; border-radius:99px; padding:7px 12px; font-size:11px; font-weight:700; letter-spacing:.08em; }
+    h1 { margin:17px 0 10px; font-size:clamp(27px,6vw,39px); line-height:1.08; }
+    .hero p { margin:0 auto; max-width:460px; color:#e8f4ec; line-height:1.55; }
+    .coin { font-size:44px; margin-top:16px; }
+    .content { padding:26px; }
+    h2 { margin:0 0 10px; font-size:21px; }
+    .intro { color:var(--muted); line-height:1.6; margin:0 0 20px; }
+    .notice { background:#f1f7f2; border-left:4px solid var(--green); border-radius:10px; padding:13px 14px; color:#344b3e; font-size:13px; line-height:1.5; margin-bottom:18px; }
+    button { width:100%; border:0; border-radius:13px; padding:16px 18px; font-size:16px; font-weight:700; cursor:pointer; background:var(--green); color:white; }
+    button:hover { background:var(--deep); }
+    button:disabled { opacity:.6; cursor:wait; }
+    .secondary { margin-top:10px; background:#edf3ef; color:var(--deep); }
+    #status { margin-top:16px; line-height:1.55; font-size:14px; overflow-wrap:anywhere; }
+    .maplink { display:inline-block; margin-top:8px; color:var(--green); font-weight:700; }
+    .fine { color:var(--muted); font-size:12px; line-height:1.5; margin-top:20px; }
+    footer { text-align:center; color:#66766e; font-size:11px; margin:18px 0 30px; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="brand">GAM GLOBAL · INNOVATE. BUILD. TRANSFORM.</div>
+    <section class="card">
+      <header class="hero">
+        <span class="pill">A LITTLE CHECK-IN FROM HOME</span>
+        <h1>Let Your Family Know You're Safe</h1>
+        <p>A quick check-in can bring peace of mind to the people who care about you.</p>
+        <div class="coin" aria-hidden="true">💚 📍</div>
+      </header>
+      <div class="content">
+        <h2>Share your current location</h2>
+        <p class="intro">If you choose to, you can share your device's current location with your family. Your browser will ask for permission first.</p>
+        <div class="notice"><strong>Your choice and privacy matter.</strong> Nothing is collected when this page opens. Your location is accessed only after you press the button and approve your browser's location request.</div>
+        <button id="share">Share my location</button>
+        <button id="again" class="secondary" hidden>Try again</button>
+        <div id="status" role="status" aria-live="polite"></div>
+        <p class="fine">This page does not track you in the background. It does not send your location automatically. After your location is shown, you can choose to share the map link yourself.</p>
+      </div>
+    </section>
+    <footer>GAM Global · Family Safety Check-in</footer>
+  </main>
+<script>
+  const shareButton = document.getElementById('share');
+  const againButton = document.getElementById('again');
+  const statusBox = document.getElementById('status');
+
+  function getLocation() {
+    statusBox.textContent = '';
+    againButton.hidden = true;
+    if (!('geolocation' in navigator)) {
+      statusBox.textContent = 'Location sharing is not supported by this browser.';
+      return;
+    }
+    if (!window.isSecureContext) {
+      statusBox.textContent = 'For privacy and security, location sharing works only on a secure HTTPS website.';
+      return;
+    }
+    shareButton.disabled = true;
+    shareButton.textContent = 'Waiting for permission…';
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const lat = position.coords.latitude;
+        const lon = position.coords.longitude;
+        const mapsUrl = `https://www.google.com/maps?q=${lat},${lon}`;
+        statusBox.innerHTML = '';
+        const message = document.createElement('p');
+        message.textContent = 'Your location is ready. You can open the map or share it with someone you trust:';
+        const link = document.createElement('a');
+        link.className = 'maplink';
+        link.href = mapsUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Open my location in Google Maps';
+        const share = document.createElement('button');
+        share.className = 'secondary';
+        share.style.marginTop = '12px';
+        share.textContent = 'Share map link';
+        share.addEventListener('click', async () => {
+          if (navigator.share) {
+            try { await navigator.share({ title: 'My shared location', text: 'Here is the location I chose to share:', url: mapsUrl }); }
+            catch (_) { statusBox.append(' Sharing was cancelled or unavailable.'); }
+          } else if (navigator.clipboard) {
+            try { await navigator.clipboard.writeText(mapsUrl); share.textContent = 'Map link copied'; }
+            catch (_) { statusBox.append(' Copy was unavailable; use the Google Maps link above.'); }
+          } else {
+            statusBox.append(' Use the Google Maps link above to share your location.');
+          }
+        });
+        statusBox.append(message, link, share);
+        shareButton.disabled = false;
+        shareButton.textContent = 'Refresh my location';
+        againButton.hidden = false;
+      },
+      (error) => {
+        const messages = {
+          1: 'You did not grant location permission. No location was accessed.',
+          2: 'Your device could not determine its location. Please try again somewhere with better GPS reception.',
+          3: 'The location request timed out. Please try again.'
+        };
+        statusBox.textContent = messages[error.code] || 'We could not get your location.';
+        shareButton.disabled = false;
+        shareButton.textContent = 'Share my location';
+        againButton.hidden = false;
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  }
+  shareButton.addEventListener('click', getLocation);
+  againButton.addEventListener('click', getLocation);
+</script>
+</body>
+</html>
